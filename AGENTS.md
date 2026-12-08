@@ -33,7 +33,7 @@ Run lint and typecheck before declaring any task done.
 
 - Use React Native `StyleSheet.create` and style props only. **Do not use NativeWind, Tailwind, Uniwind, Tamagui, or `className`**, and do not install them.
 - `src/constants/theme.ts` is the single source of design tokens (`Colors.light`/`Colors.dark`, `Fonts`, `Spacing`, …). Add new tokens there — for both light and dark — instead of inlining hex values or magic numbers in screens.
-- Read colors with `useTheme()` from `@/hooks/use-theme`; reuse `ThemedText` / `ThemedView` from `src/components/`.
+- Read colors with `useTheme()` from `@/hooks/use-theme`; reuse `Text` (`src/components/text`, pick a `variant` before passing `type`/`themeColor`) and `ThemedView` from `src/components/`.
 
 ## Component Structure
 

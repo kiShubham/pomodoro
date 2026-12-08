@@ -1,12 +1,15 @@
 # MOBILE-DESIGN.md: Pomodoro & Focus App
 
-> **Status: PROPOSED (2026-12-07), awaiting approval.** Nothing below is built yet.
+> **Status (2026-12-08):** design tokens written to `src/constants/theme.ts` and base
+> components built (§7 Components) using the proposed defaults. Open decisions in §9 are
+> still pending; changing any of them is a token edit, not a component edit.
+> Screens, navigation and data layer are not built yet.
 > Once approved, this file is the design source of truth: every skill (mobile-taste,
 > mobile-design-system, mobile-design-review…) reads it before any UI decision.
 > Styling rule (see AGENTS.md): React Native `StyleSheet` only, tokens in
 > `src/constants/theme.ts`, no NativeWind/Tailwind.
 
-Stack (detected): Expo SDK 58 · Expo Router (NativeTabs) · React 19 / RN 0.88 ·
+Stack (detected): Expo SDK 58 · Expo Router · React 19 / RN 0.88 ·
 Reanimated 4 + Gesture Handler · expo-symbols · expo-image · React Compiler on ·
 typed routes on.
 
@@ -19,7 +22,7 @@ APP READ: productivity / wellbeing utility for students and knowledge workers,
           calm "quiet instrument" language, leaning StyleSheet + theme.ts tokens + native chrome.
 platforms: iOS first-class · Android first-class · web best-effort
 posture:   unified-brand (one look, native tab bar + headers underneath)
-offline:   N/A - local-first, no network layer, no accounts in v1
+offline:   N/A - fully offline: on-device expo-sqlite only, no network layer, no accounts, no sync
 ```
 
 **Context of use:** phone face-up on a desk or in hand for a few seconds, then
@@ -68,7 +71,7 @@ tabs (3): Focus · Tasks · Stats
 src/app/
   _layout.tsx                    root Stack: (tabs) + modals; ThemeProvider; GestureHandlerRootView
   (tabs)/
-    _layout.tsx                  NativeTabs (existing AppTabs component, re-pointed)
+    _layout.tsx                  NativeTabs: Focus · Tasks · Stats
     index        Focus           → push settings · opens sheet task-picker · auto-opens session-complete
     tasks        Tasks           → push task/[id]
     stats        Stats           (no drill-down in v1)
@@ -82,7 +85,7 @@ src/app/
 entry points: settings ← gear (Focus header right) · task/new ← + (Tasks header right)
               task-picker ← tap the task label under the dial
 sheets: task-picker
-deep links: mobileapp://task/:id · mobileapp://focus (opened from the end-of-session notification)
+deep links: <app.json scheme>://task/:id · <app.json scheme>://focus (opened from the end-of-session notification)
 android back: default pop everywhere; task/new confirms discard only when fields are dirty
 max taps to any core screen: 2
 ```
@@ -100,17 +103,23 @@ max taps to any core screen: 2
 - **No onboarding route group:** the app opens straight onto Focus with 25/5/15
   defaults. Value-first; zero slides. No `(auth)` group because there are no accounts.
 
-**Diff vs current template (never-change-silently list):**
-- Tab `index` "Home" → "Focus" (same route, new label/icon)
-- Tab `explore` **removed**, replaced by `tasks` (route rename) and new `stats`
-- Root `_layout.tsx` changes from rendering `AppTabs` directly to a Stack that
-  contains `(tabs)` + modals (needed for modals over the tab bar)
-- Template content (`explore.tsx`, `hint-row`, `web-badge`, `collapsible`,
-  Expo logo splash overlay) will be removed. Nothing user-facing depends on it yet.
+**Diff vs current code (never-change-silently list):**
+- Root `_layout.tsx` is a plain Stack today; it gains `(tabs)` + the modal/sheet routes.
+- `src/app/index.tsx` currently renders the placeholder `screens/landing` page. It moves to
+  `(tabs)/index.tsx` and renders Focus; `screens/landing` is deleted (no onboarding).
+- `assets/images/tabIcons` was removed with the template; tab icons come from `expo-symbols`.
 
 ---
 
-## 4. Design System proposal (mobile-design-system)
+## 4. Design System (mobile-design-system)
+
+**Written to `src/constants/theme.ts`** (the only token file) with the proposed defaults below.
+Exports: `Colors` (light/dark, key-identical), `Fonts`, `Spacing`, `MaxContentWidth`,
+`ScreenPadding` (20), `TypeScale` + `TypeVariant`, `FontScaleLimit`, `Radius`, `Elevation`,
+`HitTarget` (44), `Opacity` (`disabled`, `quiet` for quiet mode), `Stroke` (ring, hairline),
+`Motion` (press scale, spring, phase cross-fade). Icon names live in `src/constants/icons.ts`
+(one `expo-symbols` map with iOS / Android / web names). `BottomTabInset` was removed with the
+template tabs. Applied value change: light `text` `#000000` → `#111113` (§9 item 2).
 
 All values go into `src/constants/theme.ts`, extending what is there. **Existing
 token names are kept** (`text`, `background`, `backgroundElement`,
@@ -148,17 +157,20 @@ nods to the tomato without being alarm-red; **red stays reserved for destructive
 *Changing `text` light from pure black to near-black is a token value change: flagged,
 needs your OK.*
 
-### Type scale (new `Type` export): max 4 sizes, 2 weights
+### Type scale (`TypeScale` export): 4 sizes, 2 weights (+300 for the countdown risk)
 
 | Role | Size / line | Weight | Notes |
 |---|---|---|---|
 | `display` | 80 / 88 | 300 | Countdown only. `fontVariant: ['tabular-nums']` so digits don't jiggle. `maxFontSizeMultiplier: 1.2`. |
 | `title` | 22 / 28 | 600 | Section headers, sheet titles |
 | `body` | 16 / 24 | 400 | Everything else. Unbounded Dynamic Type. |
+| `bodyStrong` | 16 / 24 | 600 | Button labels, stepper values, emphasis inside body text |
 | `caption` | 13 / 18 | 400 | Labels, stat units |
 
-`ThemedText` keeps its existing `type` variants; new screens use the new scale and
-the old template variants retire with the template screens.
+`Text` (`src/components/text`) styles with these scale steps through its `type` prop, and
+adds semantic `variant` presets (type + color + a11y role + font-scale bound): `body`,
+`bodySecondary`, `strong`, `title`, `caption`, `sectionHeader`, `timer`, `buttonLabel`,
+`accent`, `error`. Explicit `type` / `themeColor` / `accessibilityRole` override the preset.
 
 ### Radius, elevation
 - **`Radius`**: `sm 8` (chips, inputs) · `md 12` (rows, buttons) · `lg 20` (sheet
@@ -244,58 +256,133 @@ auto-start next), Sounds, Notifications, Keep screen awake, Appearance (system/l
 
 ---
 
-## 6. Technical architecture
+## 6. Feature scope
 
-| Concern | Approach | Package (install with `npx expo install`) |
-|---|---|---|
-| Timer correctness | Store `{phase, startedAt, endsAt, pausedRemainingMs}`; remaining = `endsAt - Date.now()`. Never count ticks (JS timers stop in background). Recompute on `AppState` → active. | none |
-| End-of-session alert | Local notification with a `DATE` trigger at `endsAt`; cancel/reschedule on pause/skip. Local notifications work in Expo Go. | `expo-notifications` |
-| Notification permission | **Primed at moment of intent:** inline prompt on the first Start tap ("Get a ping when time's up?"), never on mount. | (same) |
-| Persistence | SQLite tables `tasks`, `sessions`; settings in `expo-sqlite/kv-store` (sync API). | `expo-sqlite` |
-| Screen awake | `useKeepAwake` on Focus while running, behind a setting. | `expo-keep-awake` |
-| Haptics | Vocabulary above. | `expo-haptics` |
-| Sounds | End chime in foreground. | `expo-audio` |
-| Progress ring | SVG circle, `strokeDashoffset` driven by a Reanimated shared value. | `react-native-svg` |
-| State | Two React contexts split by change rate: `TimerContext` (fast) and `SettingsContext` (slow). No extra state library. | none |
-| Later (v2) | iOS Live Activity + home-screen widget showing the countdown. Needs a dev build. | `expo-widgets` |
+**v1 (this plan)**
+- Pomodoro timer: focus / short break / long break, rounds before long break, pause, resume, skip, reset.
+- Accurate in background: end time stored, local notification at the end, state restored on return.
+- Tasks: create, edit, delete, complete; estimated vs completed pomodoros; attach a task to a session.
+- Session history and stats: today's focus time, 7-day chart, today's sessions.
+- Settings: durations, rounds, auto-start next phase, sounds, notifications, keep screen awake, appearance.
+- Haptics, end chime, quiet mode while running, light/dark, reduced motion.
 
-Folder layout (non-route code stays out of `src/app/`):
-```
-src/features/timer/     engine.ts (pure), timer-context.tsx, use-timer.ts
-src/features/tasks/     repo.ts, tasks-context.tsx
-src/features/stats/     queries.ts
-src/db/                 client.ts, migrations.ts
-src/components/         focus-dial.tsx, pill-button.tsx, task-row.tsx, ...
-```
-
-Things to verify on device: Android notification timing accuracy for DATE triggers,
-the 300-weight countdown on Android, NativeTabs with 1.3x font scale.
+**v2 (later, needs a development build)**
+- iOS Live Activity + home-screen widget with the countdown (`expo-widgets`).
+- Focus streaks and longer stats ranges (30 days, per task).
+- App/site blocking is **out of scope**: it needs Screen Time / Usage Access native APIs
+  and store review justification.
 
 ---
 
-## 7. Build phases, with the skill used for each
+## 7. Technical architecture
+
+| Concern | Approach | Package (install with `npx expo install`) |
+|---|---|---|
+| Timer correctness | Store `{phase, round, startedAt, endsAt, pausedRemainingMs}`; remaining = `endsAt - Date.now()`. Never count ticks (JS timers stop in background). Recompute on `AppState` → active. | none |
+| End-of-session alert | Local notification with a `DATE` trigger at `endsAt`; cancel/reschedule on pause/skip. | `expo-notifications` |
+| Notification permission | Primed at moment of intent: inline prompt on the first Start tap, never on mount. | (same) |
+| Persistence (fully offline) | All data on device in one `expo-sqlite` database: tables `tasks`, `sessions`; settings and the running timer snapshot in `expo-sqlite/kv-store`, so a killed app resumes correctly. Schema versioned with `PRAGMA user_version` migrations. No network, no sync, no TanStack Query: repos are plain async functions called from container hooks. | `expo-sqlite` |
+| Screen awake | `useKeepAwake` on Focus while running, behind a setting. | `expo-keep-awake` |
+| Haptics | Vocabulary in §4. | `expo-haptics` |
+| Sounds | End chime in foreground. | `expo-audio` |
+| Progress ring | SVG circle, `strokeDashoffset` driven by a Reanimated shared value. | `react-native-svg` |
+| Shared state | `TimerProvider` (fast-changing) and `SettingsProvider` (slow) React contexts. No extra state library. | none |
+| Tests | Pure timer engine and repos unit-tested. | `jest-expo`, `jest` |
+
+All APIs above must be checked against the SDK 58 docs at build time (AGENTS.md).
+
+### Code structure (AGENTS.md "Component Structure" + `component-structure` skill)
+
+Routes stay thin: each file in `src/app/` only re-exports a page. Pages are UI only,
+logic lives in container hooks, pure logic and data access live in services.
+
+```
+src/app/                                  routes only
+  _layout.tsx                             Stack + providers
+  (tabs)/_layout.tsx                      NativeTabs: Focus · Tasks · Stats
+  (tabs)/index.tsx · tasks.tsx · stats.tsx
+  task/[id].tsx · task/new.tsx · task-picker.tsx · session-complete.tsx
+  settings/index.tsx · timer.tsx · sounds.tsx
+
+src/screens/<page>/<page>.page.tsx + <page>.styles.ts
+  focus · tasks · task-detail · task-new · task-picker · session-complete
+  stats · settings · settings-timer · settings-sounds
+
+src/hooks/container/<feature>/use<Feature>.ts
+  timer/useFocus · tasks/useTasks · tasks/useTaskDetail · tasks/useNewTask
+  tasks/useTaskPicker · session/useSessionComplete · stats/useStats
+  settings/useSettings · settings/useTimerSettings · settings/useSoundSettings
+
+src/components/<component>/<component>.tsx + <component>.styles.ts
+  focus-dial · pill-button · task-row · week-chart · settings-row
+
+src/providers/        timer-provider.tsx · settings-provider.tsx
+src/services/
+  timer/engine.ts             pure: phase transitions, remaining time, next phase
+  db/client.ts · db/migrations.ts
+  tasks/tasks.repo.ts · sessions/sessions.repo.ts · settings/settings.store.ts
+  notifications/notifications.ts · sounds/sounds.ts
+src/constants/theme.ts       tokens (§4)
+```
+
+### Components (built, phase 0)
+
+Every component follows `component-structure`: `src/components/<name>/<name>.tsx` (UI only) +
+`<name>.styles.ts`; logic in `src/hooks/container/<name>/use<Name>.ts`; haptics in
+`src/services/haptics/haptics.ts` (one `triggerHaptic(kind)` for the §4 vocabulary).
+
+| Component | Purpose | Used by |
+|---|---|---|
+| `text` | Text on the `TypeScale` with semantic `variant` presets; `timer` is tabular, bounded at 1.2x | everything |
+| `themed-view` | View with a theme color background | everything |
+| `button` | Pill button. Variants `primary` (accent), `secondary`, `outline`, `plain`, `destructive`; sizes `md` (44pt) / `lg` (Start/Pause); `fullWidth`; spring press, optional haptic | Start / Pause / Skip, empty states, modals |
+| `icon-button` | 44pt icon-only button, required `accessibilityLabel` | settings gear, add task, close, stepper |
+| `progress-ring` | SVG ring driven by a Reanimated `SharedValue` (UI thread); accent ↔ accentMuted cross-fade for focus/break; reduced-motion aware | Focus dial |
+| `list-row` | 44pt+ row: title, subtitle, value, trailing slot, chevron; press highlight + Android ripple | settings, tasks, task picker, today's sessions |
+| `list-section` | Inset-grouped section with caption header/footer and hairline separators (no cards) | settings, task detail |
+| `stepper` | − value + control with clamping and selection haptic | timer durations, rounds, task estimate |
+| `pomodoro-dots` | `●●○○` estimate vs done, accessible as "2 of 4 pomodoros done" | task rows, Focus caption |
+| `empty-state` | Centered title, message, optional action | Tasks, Stats |
+
+Shared hooks: `usePressable` (press scale + haptic), `useProgressRing`, `useStepper`.
+
+Still to build with their screens: `focus-dial` (ring + countdown composition), `task-row`,
+`week-chart` (dataviz skill), the session-complete summary.
+
+### Data model
+
+```
+tasks     id · title · estimate (pomodoros) · completed_at · created_at
+sessions  id · task_id (nullable) · phase · started_at · ended_at · duration_ms · completed (bool)
+settings  kv: focusMin 25 · shortBreakMin 5 · longBreakMin 15 · roundsBeforeLong 4
+              autoStartBreaks · autoStartFocus · sound · keepAwake · appearance
+```
+
+Things to verify on device: Android notification timing for DATE triggers, the 300-weight
+countdown on Android, NativeTabs at 1.3x font scale, timer resume after the app is killed.
+
+---
+
+## 8. Build phases
 
 | Phase | Deliverable | Skill |
 |---|---|---|
-| 0 | Approve this file; write tokens into `theme.ts` + extend `useTheme()` | mobile-design-system |
-| 1 | Route scaffold: empty screens + layouts matching the Nav Read; remove template screens | mobile-nav-plan (scaffold) |
-| 2 | Timer engine + SQLite + settings store (pure logic first, with tests) | none (plain code) |
-| 3 | Focus screen + focus dial (signature), quiet mode, haptics | mobile-taste |
-| 4 | Tasks tab, task/[id], task/new modal, task-picker sheet | mobile-taste |
-| 5 | Session-complete modal + notifications (primed) + sounds | mobile-taste |
-| 6 | Stats tab | mobile-taste (+ dataviz for the chart) |
-| 7 | Settings screens | mobile-taste |
-| 8 | Full audit: tells grep, rubric, Design Score; fix findings; device checks | mobile-design-review |
+| 0 | ✅ Tokens in `theme.ts`, icon map, base components (§7) | mobile-design-system, mobile-taste |
+| 1 | Route scaffold: tabs, modals, sheet, empty pages per the structure above; delete `screens/landing` | mobile-nav-plan, component-structure |
+| 2 | `npx expo install expo-sqlite`; Jest setup; timer engine, SQLite client + migrations, repos, kv settings store, with unit tests | none |
+| 3 | Providers + `useFocus`; Focus page + focus dial, quiet mode, haptics, keep awake | mobile-taste |
+| 4 | Tasks tab, task detail, new task modal, task-picker sheet | mobile-taste |
+| 5 | Session-complete modal, notifications (primed), sounds | mobile-taste |
+| 6 | Stats tab | mobile-taste, dataviz |
+| 7 | Settings pages | mobile-taste |
+| 8 | Audit: tells grep, rubric, Design Score; fix findings; device checks | mobile-design-review |
 | 9 | (v2) Live Activity / widget, dev build via EAS | none |
-
-`mobile-redesign-screen` / `mobile-redesign-app` are not used now (they upgrade
-existing UI). They become useful after v1 ships.
 
 Each phase ends with `npx expo lint` and `npx tsc --noEmit` passing.
 
 ---
 
-## 8. Open decisions (need your call)
+## 9. Open decisions (need your call; defaults are already applied)
 
 1. **Accent:** muted terracotta (proposed) or something else entirely (e.g. sage green)?
 2. **Text color:** OK to move light-mode `text` from `#000000` to near-black `#111113`?
