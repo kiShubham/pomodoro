@@ -51,13 +51,14 @@ stays quiet.
 
 | # | Job | Frequency | Container (decision-tree step) |
 |---|---|---|---|
+| 0 | First launch: pick session length and daily goal, opt in to notifications | once | **Full-screen route group** (step 5): `(onboarding)`, shown only until completed |
 | 1 | Start / pause / skip a focus session | many times a day | **Tab root** (step 1): Focus |
 | 2 | Choose what I'm working on before starting | most sessions | **Bottom sheet** (step 4): parent timer must stay visible, < 1 screen, no internal nav |
 | 3 | Manage my task list (add, estimate pomodoros, complete) | daily | **Tab root** (step 1): Tasks |
 | 4 | See a task's sessions / edit it | occasional | **Push** (step 2): `task/[id]` |
 | 5 | Add a task | daily | **Modal** (step 3): self-contained create task |
 | 6 | Review today / this week | daily, end of day | **Tab root** (step 1): Stats |
-| 7 | Session finished: what now? (break / next / done) | every session | **Modal** (step 3), pageSheet, explicit close |
+| 7 | Session finished: what now? (break / next / done) | every session | **Modal** (step 3), own `sheet` component, explicit close |
 | 8 | Change durations, sounds, notifications | rare | **Push** from a gear in the Focus header (step 2); never a tab |
 
 ---
@@ -69,19 +70,21 @@ NAV READ
 platforms: iOS + Android (web: best-effort)
 tabs (3): Focus · Tasks · Stats
 src/app/
-  _layout.tsx                    root Stack: (tabs) + modals; ThemeProvider; GestureHandlerRootView
+  _layout.tsx                    root Stack: Stack.Protected (onboarding | app) + modals; ThemeProvider; GestureHandlerRootView
+  (onboarding)/
+    index        Onboarding      single screen; guard: !onboardingCompleted; completes → replace to (tabs)
   (tabs)/
     _layout.tsx                  expo-router Tabs + custom tab-bar component: Focus · Tasks · Stats
     index        Focus           → push settings · opens sheet task-picker · auto-opens session-complete
     tasks        Tasks           → push task/[id]
     stats        Stats           (no drill-down in v1)
   task/[id]                      push; task detail + edit inline
-  task/new                       modal (pageSheet), Cancel + Save, 1 step
+  task/new                       modal (transparentModal + own sheet), Cancel + Save, 1 step
   settings/index                 push; grouped list
   settings/timer                 push; focus / short break / long break / rounds
   settings/sounds                push; end chime, tick, volume
-  task-picker                    formSheet (detents: medium, large) from Focus
-  session-complete               modal (pageSheet), explicit Close; actions: Start break · Skip break · Done
+  task-picker                    sheet (transparentModal + own sheet, half height, drag to dismiss) from Focus
+  session-complete               modal (transparentModal + own sheet), explicit Close; actions: Start break · Skip break · Done
 entry points: settings ← gear (Focus header right) · task/new ← + (Tasks header right)
               task-picker ← tap the task label under the dial
 sheets: task-picker
@@ -100,13 +103,19 @@ max taps to any core screen: 2
   inside it, it gets promoted to a modal.
 - **session-complete is a modal, not an Alert:** it carries the end-of-session
   summary (the "peak" moment) and three actions, so `Alert.alert` is the wrong tool.
-- **No onboarding route group:** the app opens straight onto Focus with 25/5/15
-  defaults. Value-first; zero slides. No `(auth)` group because there are no accounts.
+- **Onboarding is ONE screen, not slides:** it asks for the only three things worth
+  personalising (focus length, daily goal, notifications) and opens Focus. "Use defaults"
+  skips it in one tap. It is a `Stack.Protected` route group so it never sits in the back
+  stack, and Android back from it exits the app. No `(auth)` group: no accounts.
+- **Own sheet, not native pageSheet/formSheet:** native sheet presentations look different on
+  iOS and Android. All modals and the sheet are `transparentModal` routes that render our
+  `sheet` component (Reanimated slide-up, Gesture Handler drag-to-dismiss, backdrop tap and
+  Android back close it), so both platforms match.
 
 **Diff vs current code (never-change-silently list):**
 - Root `_layout.tsx` is a plain Stack today; it gains `(tabs)` + the modal/sheet routes.
 - `src/app/index.tsx` currently renders the placeholder `screens/landing` page. It moves to
-  `(tabs)/index.tsx` and renders Focus; `screens/landing` is deleted (no onboarding).
+  `(tabs)/index.tsx` and renders Focus; `screens/landing` is deleted (replaced by `(onboarding)`).
 - `assets/images/tabIcons` was removed with the template; tab icons come from the Ionicons `Icons` map.
 
 ---
@@ -139,6 +148,15 @@ A focus app should disappear. Safe defaults keep attention on the number.
 - **Icons:** one family, Ionicons from `@expo/vector-icons`, outline style. Chosen over
   `expo-symbols` because SF Symbols (iOS) and Material Symbols (Android) draw different
   glyphs; Ionicons are identical on both. Never mix icon sets.
+
+**Splash:** `app.json` → `expo-splash-screen` uses `#ffffff` (light) / `#000000` (dark), mirroring
+`Colors.light.background` / `Colors.dark.background` (app.json cannot import theme.ts, so change
+both together). Splash image: the logo in `accent` (`splash-icon.png` light, `splash-icon-dark.png` dark), 120 wide.
+
+**Logo / app icon:** the focus dial as a mark: a ring 3/4 filled clockwise from 12 o'clock with round
+caps, a faint track for the rest, and a center dot (the focus point). App icon = white mark on
+`accent` (light) `#B4513A`, same image on iOS and Android (Android adaptive: white foreground on a
+`#B4513A` background, monochrome variant for themed icons). No tomato, no gradient.
 
 ### Colors: new semantic tokens (key-identical in light and dark)
 
@@ -246,10 +264,34 @@ cost: thin weight can look weak on low-density screens; fallback is Geist Regula
 **Tasks**: plain list (FlatList), each row = title, `●●○○` pomodoro estimate vs done,
 swipe to complete. Empty state centered: one line + "Add a task" button.
 
-**Stats**: one hero metric ("2 h 10 m focused today"), a 7-day bar chart
+**Stats**: one hero metric (with progress toward the daily goal, e.g. "3 of 4") ("2 h 10 m focused today"), a 7-day bar chart
 (today's bar in accent, other days in `backgroundElement`), then a short list
 of today's sessions. No stat-triplet dashboard. Empty state: "Your first session
 will show up here."
+
+**Onboarding (first launch only, single screen)**
+```
+ ┌───────────────────────────┐
+ │                           │
+ │  Pomodoro                 │  title, top-left, no "Welcome!" voice
+ │  Work in focused blocks   │  one line, bodySecondary
+ │  with short breaks.       │
+ │                           │
+ │  Focus length   − 25 min +│  list-section + stepper (5-90, step 5)
+ │  Daily goal     − 4      +│  pomodoros per day (1-16)
+ │  Notify me when           │  switch-row; turning it ON asks for
+ │  time is up        [ on ] │  notification permission right there
+ │                           │
+ │  ( Start focusing )       │  primary, lg, fullWidth, thumb zone
+ │     Use defaults          │  plain button
+ └───────────────────────────┘
+```
+- Saves `focusMin`, `dailyGoal`, `notificationsPrimed` and `onboardingCompleted` to the kv
+  store, then `router.replace` to Focus. "Use defaults" saves only `onboardingCompleted`.
+- Permission is primed at intent: only when the user turns the switch on. If they skip it,
+  the first Start tap offers it once (see Focus), never both.
+- Copy: no exclamation marks, no em-dashes, no "Let's get started".
+- Logic in `useOnboarding` (`src/hooks/container/onboarding/`), page in `src/screens/onboarding/`.
 
 **Session complete (modal)**: summary line, today's progress, three actions:
 *Start break* (primary) · *Skip break* · *Done for now*. The "end" moment.
@@ -353,7 +395,7 @@ Every component follows `component-structure`: `src/components/<name>/<name>.tsx
 
 Shared hooks: `usePressable` (press scale + haptic), `useProgressRing`, `useStepper`.
 
-Still to build with their screens: `tab-bar` (JS Tabs `tabBar`), `screen-header`, `focus-dial` (ring + countdown composition), `task-row`,
+Still to build with their screens: `tab-bar` (JS Tabs `tabBar`), `screen-header`, `sheet` (own modal/sheet container), `switch-row` (own switch, same on both platforms), `focus-dial` (ring + countdown composition), `task-row`,
 `week-chart` (dataviz skill), the session-complete summary.
 
 ### Data model
@@ -361,8 +403,9 @@ Still to build with their screens: `tab-bar` (JS Tabs `tabBar`), `screen-header`
 ```
 tasks     id · title · estimate (pomodoros) · completed_at · created_at
 sessions  id · task_id (nullable) · phase · started_at · ended_at · duration_ms · completed (bool)
-settings  kv: focusMin 25 · shortBreakMin 5 · longBreakMin 15 · roundsBeforeLong 4
+settings  kv: focusMin 25 · shortBreakMin 5 · longBreakMin 15 · roundsBeforeLong 4 · dailyGoal 4
               autoStartBreaks · autoStartFocus · sound · keepAwake · appearance
+              onboardingCompleted · notificationsPrimed
 ```
 
 Things to verify on device: Android notification timing for DATE triggers, the Geist Light
@@ -375,15 +418,16 @@ countdown on low-density screens, Geist tabular figures in the countdown, tab ba
 | Phase | Deliverable | Skill |
 |---|---|---|
 | 0 | ✅ Tokens in `theme.ts`, icon map, base components (§7) | mobile-design-system, mobile-taste |
-| 1 | Route scaffold: tabs, modals, sheet, empty pages per the structure above; delete `screens/landing` | mobile-nav-plan, component-structure |
-| 2 | `npx expo install expo-sqlite`; Jest setup; timer engine, SQLite client + migrations, repos, kv settings store, with unit tests | none |
-| 3 | Providers + `useFocus`; Focus page + focus dial, quiet mode, haptics, keep awake | mobile-taste |
-| 4 | Tasks tab, task detail, new task modal, task-picker sheet | mobile-taste |
-| 5 | Session-complete modal, notifications (primed), sounds | mobile-taste |
-| 6 | Stats tab | mobile-taste, dataviz |
-| 7 | Settings pages | mobile-taste |
-| 8 | Audit: tells grep, rubric, Design Score; fix findings; device checks | mobile-design-review |
-| 9 | (v2) Live Activity / widget, dev build via EAS | none |
+| 1 | Route scaffold: `(onboarding)` + `Stack.Protected`, tabs + `tab-bar`, `screen-header`, `sheet` routes, empty pages; delete `screens/landing` | mobile-nav-plan, component-structure |
+| 2 | Jest setup; timer engine, SQLite client + migrations, repos, kv settings store, with unit tests | none |
+| 3 | Onboarding page + `useOnboarding`, `switch-row`, permission priming | mobile-taste |
+| 4 | Providers + `useFocus`; Focus page + focus dial, quiet mode, haptics, keep awake | mobile-taste |
+| 5 | Tasks tab, task detail, new task modal, task-picker sheet | mobile-taste |
+| 6 | Session-complete modal, notifications (primed), sounds | mobile-taste |
+| 7 | Stats tab | mobile-taste, dataviz |
+| 8 | Settings pages | mobile-taste |
+| 9 | Audit: tells grep, rubric, Design Score; fix findings; device checks | mobile-design-review |
+| 10 | (v2) Live Activity / widget, dev build via EAS | none |
 
 Each phase ends with `npx expo lint` and `npx tsc --noEmit` passing.
 
