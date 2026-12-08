@@ -1,11 +1,10 @@
-import { SymbolView } from 'expo-symbols';
 import { Pressable } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { IconSize, Icons, type IconKey } from '@/constants/icons';
+import { Icon } from '@/components/icon/icon';
+import type { IconKey } from '@/constants/icons';
 import type { ThemeColor } from '@/constants/theme';
 import { usePressable } from '@/hooks/container/pressable/usePressable';
-import { useTheme } from '@/hooks/use-theme';
 import type { HapticKind } from '@/services/haptics/haptics';
 
 import { styles } from './icon-button.styles';
@@ -27,7 +26,6 @@ export function IconButton({
   haptic,
   disabled = false,
 }: IconButtonProps) {
-  const theme = useTheme();
   const pressable = usePressable({ onPress, haptic });
 
   return (
@@ -40,7 +38,7 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}>
       <Animated.View style={[styles.button, disabled && styles.disabled, pressable.animatedStyle]}>
-        <SymbolView name={Icons[icon]} size={IconSize.md} tintColor={theme[color]} />
+        <Icon name={icon} color={color} />
       </Animated.View>
     </Pressable>
   );

@@ -1,9 +1,8 @@
-import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Icon } from '@/components/icon/icon';
 import { Text } from '@/components/text/text';
-import { IconSize, Icons } from '@/constants/icons';
 import { useTheme } from '@/hooks/use-theme';
 
 import { styles } from './list-row.styles';
@@ -47,7 +46,7 @@ export function ListRow({
         )}
         {trailing}
         {showChevron && (
-          <SymbolView name={Icons.chevronRight} size={IconSize.sm} tintColor={theme.textSecondary} />
+          <Icon name="chevronRight" size="sm" color="textSecondary" />
         )}
       </View>
     </>
@@ -61,7 +60,6 @@ export function ListRow({
       accessibilityRole="button"
       accessibilityLabel={value ? `${title}, ${value}` : title}
       accessibilityHint={accessibilityHint}
-      android_ripple={{ color: theme.backgroundSelected }}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.backgroundSelected }]}>
       {content}
     </Pressable>

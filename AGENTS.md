@@ -35,6 +35,18 @@ Run lint and typecheck before declaring any task done.
 - `src/constants/theme.ts` is the single source of design tokens (`Colors.light`/`Colors.dark`, `Fonts`, `Spacing`, …). Add new tokens there — for both light and dark — instead of inlining hex values or magic numbers in screens.
 - Read colors with `useTheme()` from `@/hooks/use-theme`; reuse `Text` (`src/components/text`, pick a `variant` before passing `type`/`themeColor`) and `ThemedView` from `src/components/`.
 
+## Same UI on iOS and Android
+
+The app must look and behave the same on iOS and Android. This overrides any skill guidance about native or platform-divergent chrome (e.g. mobile-taste "chrome lags content", `per-platform-native` posture).
+
+- Icons: only the `Icon` component (Ionicons via `@expo/vector-icons`); never `expo-symbols`, which draws different glyphs per platform.
+- Font: the font tokens in `theme.ts` (`Fonts`, `MonoFonts`, `SerifFonts`) through `Text`, whose type scale lives in `text.styles.ts`; never system fonts or a per-platform font.
+- Confirmations (e.g. delete task) use the `ConfirmDialog` component, never `Alert.alert` or action sheets.
+- Tabs: use `Tabs` from `expo-router` (JavaScript tab bar) with our own tab bar component. Never `NativeTabs` / `expo-router/native-tabs`.
+- Headers: one shared header style/component for every stack screen; never rely on platform default title alignment or back button.
+- No platform-specific visual components or effects in UI: no `android_ripple`, no system `Switch`/pickers/`ActivityIndicator` when they render differently; build them from our components.
+- Platform forks (`Platform.select`, `.ios.tsx`/`.android.tsx`) only for behavior, never for look.
+
 ## Component Structure
 
 Each page/component gets its own folder: a UI-only `<component>.tsx` and a `<component>.styles.ts`, with all logic in `src/hooks/container/<feature>/use<Feature>.ts`. Follow the `component-structure` skill for any page/component work.

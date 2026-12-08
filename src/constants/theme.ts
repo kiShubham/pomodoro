@@ -1,7 +1,3 @@
-import "@/global.css";
-
-import { Platform } from "react-native";
-
 export const Colors = {
   light: {
     text: "#111113",
@@ -14,6 +10,7 @@ export const Colors = {
     onAccent: "#ffffff",
     border: "#E0E1E6",
     destructive: "#C93B3B",
+    overlay: "#11111366",
   },
   dark: {
     text: "#ffffff",
@@ -26,31 +23,48 @@ export const Colors = {
     onAccent: "#000000",
     border: "#2E3135",
     destructive: "#F06A6A",
+    overlay: "#000000B3",
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
-export const Fonts = Platform.select({
-  ios: {
-    sans: "system-ui",
-    serif: "ui-serif",
-    rounded: "ui-rounded",
-    mono: "ui-monospace",
-  },
-  default: {
-    sans: "normal",
-    serif: "serif",
-    rounded: "normal",
-    mono: "monospace",
-  },
-  web: {
-    sans: "var(--font-display)",
-    serif: "var(--font-serif)",
-    rounded: "var(--font-rounded)",
-    mono: "var(--font-mono)",
-  },
-});
+export const Fonts = {
+  thin: "Geist_100Thin",
+  light: "Geist_300Light",
+  regular: "Geist_400Regular",
+  medium: "Geist_500Medium",
+  semibold: "Geist_600SemiBold",
+  bold: "Geist_700Bold",
+} as const;
+
+export type FontWeight = keyof typeof Fonts;
+
+export const MonoFonts: Record<FontWeight, string> = {
+  thin: "GeistMono_300Light",
+  light: "GeistMono_300Light",
+  regular: "GeistMono_400Regular",
+  medium: "GeistMono_500Medium",
+  semibold: "GeistMono_600SemiBold",
+  bold: "GeistMono_700Bold",
+};
+
+export const SerifFonts: Record<FontWeight, string> = {
+  thin: "NotoSerifGeorgian_300Light",
+  light: "NotoSerifGeorgian_300Light",
+  regular: "NotoSerifGeorgian_400Regular",
+  medium: "NotoSerifGeorgian_500Medium",
+  semibold: "NotoSerifGeorgian_600SemiBold",
+  bold: "NotoSerifGeorgian_700Bold",
+};
+
+export const FontFamilies = {
+  sans: Fonts,
+  mono: MonoFonts,
+  serif: SerifFonts,
+} as const;
+
+export type FontFamily = keyof typeof FontFamilies;
 
 export const Spacing = {
   half: 2,
@@ -64,16 +78,6 @@ export const Spacing = {
 
 export const MaxContentWidth = 800;
 export const ScreenPadding = 20;
-
-export const TypeScale = {
-  display: { fontSize: 80, lineHeight: 88, fontWeight: "300" },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: "600" },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: "400" },
-  bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: "600" },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: "400" },
-} as const;
-
-export type TypeVariant = keyof typeof TypeScale;
 
 export const FontScaleLimit = {
   display: 1.2,

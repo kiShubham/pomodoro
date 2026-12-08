@@ -1,9 +1,9 @@
 import { Text as NativeText, type TextProps as NativeTextProps } from 'react-native';
 
-import type { ThemeColor, TypeVariant } from '@/constants/theme';
+import type { ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-import { styles, textVariants, type TextPreset, type TextVariant } from './text.styles';
+import { styles, textVariants, type TextPreset, type TextVariant, type TypeVariant } from './text.styles';
 
 export type TextProps = NativeTextProps & {
   variant?: TextVariant;

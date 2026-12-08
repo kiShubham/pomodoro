@@ -1,15 +1,16 @@
-import type { SymbolViewProps } from 'expo-symbols';
+import type Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps } from 'react';
 
-type IconName = SymbolViewProps['name'];
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export const Icons = {
-  settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
-  add: { ios: 'plus', android: 'add', web: 'add' },
-  remove: { ios: 'minus', android: 'remove', web: 'remove' },
-  close: { ios: 'xmark', android: 'close', web: 'close' },
-  check: { ios: 'checkmark', android: 'check', web: 'check' },
-  chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
-  chevronDown: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
+  settings: 'settings-outline',
+  add: 'add',
+  remove: 'remove',
+  close: 'close',
+  check: 'checkmark',
+  chevronRight: 'chevron-forward',
+  chevronDown: 'chevron-down',
 } satisfies Record<string, IconName>;
 
 export type IconKey = keyof typeof Icons;

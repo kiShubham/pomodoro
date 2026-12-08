@@ -1,6 +1,22 @@
 import { StyleSheet, type AccessibilityRole } from 'react-native';
 
-import { FontScaleLimit, TypeScale, type ThemeColor, type TypeVariant } from '@/constants/theme';
+import { Fonts, FontScaleLimit, type ThemeColor } from '@/constants/theme';
+
+export const styles = StyleSheet.create({
+  display: {
+    fontSize: 80,
+    lineHeight: 88,
+    fontFamily: Fonts.light,
+    fontVariant: ['tabular-nums'],
+    includeFontPadding: false,
+  },
+  title: { fontSize: 22, lineHeight: 28, fontFamily: Fonts.semibold },
+  body: { fontSize: 16, lineHeight: 24, fontFamily: Fonts.regular },
+  bodyStrong: { fontSize: 16, lineHeight: 24, fontFamily: Fonts.semibold },
+  caption: { fontSize: 13, lineHeight: 18, fontFamily: Fonts.regular },
+});
+
+export type TypeVariant = keyof typeof styles;
 
 export type TextPreset = {
   type: TypeVariant;
@@ -23,11 +39,3 @@ export const textVariants = {
 } satisfies Record<string, TextPreset>;
 
 export type TextVariant = keyof typeof textVariants;
-
-export const styles = StyleSheet.create({
-  display: { ...TypeScale.display, fontVariant: ['tabular-nums'], includeFontPadding: false },
-  title: TypeScale.title,
-  body: TypeScale.body,
-  bodyStrong: TypeScale.bodyStrong,
-  caption: TypeScale.caption,
-});

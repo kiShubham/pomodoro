@@ -10,7 +10,7 @@
 > `src/constants/theme.ts`, no NativeWind/Tailwind.
 
 Stack (detected): Expo SDK 58 · Expo Router · React 19 / RN 0.88 ·
-Reanimated 4 + Gesture Handler · expo-symbols · expo-image · React Compiler on ·
+Reanimated 4 + Gesture Handler · @expo/vector-icons (Ionicons) · expo-image · React Compiler on ·
 typed routes on.
 
 ---
@@ -19,9 +19,9 @@ typed routes on.
 
 ```
 APP READ: productivity / wellbeing utility for students and knowledge workers,
-          calm "quiet instrument" language, leaning StyleSheet + theme.ts tokens + native chrome.
+          calm "quiet instrument" language, leaning StyleSheet + theme.ts tokens + our own cross-platform chrome.
 platforms: iOS first-class · Android first-class · web best-effort
-posture:   unified-brand (one look, native tab bar + headers underneath)
+posture:   unified-brand, identical on iOS and Android: own JS tab bar (expo-router `Tabs`) and one shared header style, no native tabs
 offline:   N/A - fully offline: on-device expo-sqlite only, no network layer, no accounts, no sync
 ```
 
@@ -37,7 +37,7 @@ stacks on the stats screen, emoji icons.
 
 | Dial | Value | Why |
 |---|---|---|
-| `DESIGN_EXPRESSION` | **5** | Branded content (the dial, the accent, type), native chrome (NativeTabs, native headers). Chrome lags content. |
+| `DESIGN_EXPRESSION` | **5** | Branded content (the dial, the accent, type) with quiet, conventional chrome. Chrome is our own JS tab bar + shared header so iOS and Android look the same (project rule, overrides mobile-taste 1.C). |
 | `MOTION_INTENSITY` | **4** | Motion is motivated only by time passing (ring progress) and state change (focus → break). Reduced motion honored. |
 | `VISUAL_DENSITY` | **3** | Airy. The timer screen is nearly empty on purpose; Stats is the densest screen and still moderate. |
 
@@ -71,7 +71,7 @@ tabs (3): Focus · Tasks · Stats
 src/app/
   _layout.tsx                    root Stack: (tabs) + modals; ThemeProvider; GestureHandlerRootView
   (tabs)/
-    _layout.tsx                  NativeTabs: Focus · Tasks · Stats
+    _layout.tsx                  expo-router Tabs + custom tab-bar component: Focus · Tasks · Stats
     index        Focus           → push settings · opens sheet task-picker · auto-opens session-complete
     tasks        Tasks           → push task/[id]
     stats        Stats           (no drill-down in v1)
@@ -86,7 +86,7 @@ entry points: settings ← gear (Focus header right) · task/new ← + (Tasks he
               task-picker ← tap the task label under the dial
 sheets: task-picker
 deep links: <app.json scheme>://task/:id · <app.json scheme>://focus (opened from the end-of-session notification)
-android back: default pop everywhere; task/new confirms discard only when fields are dirty
+android back: default pop everywhere; task/new confirms discard (confirm-dialog) only when fields are dirty
 max taps to any core screen: 2
 ```
 
@@ -107,7 +107,7 @@ max taps to any core screen: 2
 - Root `_layout.tsx` is a plain Stack today; it gains `(tabs)` + the modal/sheet routes.
 - `src/app/index.tsx` currently renders the placeholder `screens/landing` page. It moves to
   `(tabs)/index.tsx` and renders Focus; `screens/landing` is deleted (no onboarding).
-- `assets/images/tabIcons` was removed with the template; tab icons come from `expo-symbols`.
+- `assets/images/tabIcons` was removed with the template; tab icons come from the Ionicons `Icons` map.
 
 ---
 
@@ -115,10 +115,10 @@ max taps to any core screen: 2
 
 **Written to `src/constants/theme.ts`** (the only token file) with the proposed defaults below.
 Exports: `Colors` (light/dark, key-identical), `Fonts`, `Spacing`, `MaxContentWidth`,
-`ScreenPadding` (20), `TypeScale` + `TypeVariant`, `FontScaleLimit`, `Radius`, `Elevation`,
+`ScreenPadding` (20), `FontWeight`, `MonoFonts`, `SerifFonts`, `FontFamilies` + `FontFamily`, `FontScaleLimit`, `Radius`, `Elevation`,
 `HitTarget` (44), `Opacity` (`disabled`, `quiet` for quiet mode), `Stroke` (ring, hairline),
 `Motion` (press scale, spring, phase cross-fade). Icon names live in `src/constants/icons.ts`
-(one `expo-symbols` map with iOS / Android / web names). `BottomTabInset` was removed with the
+(one Ionicons map from `@expo/vector-icons`, identical glyphs on iOS and Android, rendered by the `icon` component). `BottomTabInset` was removed with the
 template tabs. Applied value change: light `text` `#000000` → `#111113` (§9 item 2).
 
 All values go into `src/constants/theme.ts`, extending what is there. **Existing
@@ -127,13 +127,18 @@ token names are kept** (`text`, `background`, `backgroundElement`,
 
 ### SAFE choices (and why safe is right here)
 A focus app should disappear. Safe defaults keep attention on the number.
-- **System fonts** (SF Pro / Roboto) via existing `Fonts.sans`. No custom font.
-- **Native chrome:** NativeTabs + native stack headers, unchanged.
+- **Fonts:** Geist (sans, default), Geist Mono and Noto Serif Georgian, from `@expo-google-fonts/*`, all loaded
+  with `useFonts` in `useAppFonts` before the splash hides. Chosen over system fonts so iOS and Android render the
+  same face. `Fonts` / `MonoFonts` / `SerifFonts` map weights (`thin`…`bold`) to loaded family names, grouped in
+  `FontFamilies`; the type
+  scale sets `fontFamily` per weight, never `fontWeight`. Runtime loading (not the config plugin)
+  so it works in Expo Go and on web; switch to the `expo-font` config plugin once we use dev builds.
+- **Chrome:** expo-router JS `Tabs` with our own `tab-bar` component and one shared header style, identical on both platforms.
 - **One cool gray family:** the existing slate-like ramp already in theme.ts.
 - **Spacing:** existing `Spacing` scale (4/8/16/24/32/64). Screen padding locked at **20**.
-- **Icons:** one family, `expo-symbols` (already installed). *To verify at build
-  time:* its Android support in SDK 58; if insufficient, switch the whole app to
-  one `@expo/vector-icons` set, never mix.
+- **Icons:** one family, Ionicons from `@expo/vector-icons`, outline style. Chosen over
+  `expo-symbols` because SF Symbols (iOS) and Material Symbols (Android) draw different
+  glyphs; Ionicons are identical on both. Never mix icon sets.
 
 ### Colors: new semantic tokens (key-identical in light and dark)
 
@@ -157,7 +162,7 @@ nods to the tomato without being alarm-red; **red stays reserved for destructive
 *Changing `text` light from pure black to near-black is a token value change: flagged,
 needs your OK.*
 
-### Type scale (`TypeScale` export): 4 sizes, 2 weights (+300 for the countdown risk)
+### Type scale (defined in `src/components/text/text.styles.ts`, not theme.ts): 4 sizes, 2 weights (+300 for the countdown risk)
 
 | Role | Size / line | Weight | Notes |
 |---|---|---|---|
@@ -203,9 +208,9 @@ gain: the screen literally gets out of the way; strongest expression of the prod
 cost: settings gear / tabs are less discoverable mid-session; must stay >= 44pt and fully accessible (opacity only, never disabled)
 ```
 ```
-RISK: Light-weight (300) 80pt countdown instead of the usual bold timer
+RISK: Geist Light (300) 80pt countdown instead of the usual bold timer
 gain: calm, instrument-like; distinct from every red bold Pomodoro clone
-cost: thin weight can render poorly on some Android devices; fallback to 400 on Android if it looks weak on device
+cost: thin weight can look weak on low-density screens; fallback is Geist Regular for both platforms (never per platform)
 ```
 
 ### Coherence check
@@ -232,7 +237,7 @@ cost: thin weight can render poorly on some Android devices; fallback to 400 on 
  │                           │
  │   [  Skip  ]  ( Pause )   │  primary in thumb zone; Start/Pause = accent pill
  │ ──────────────────────────│
- │  Focus     Tasks    Stats │  NativeTabs
+ │  Focus     Tasks    Stats │  custom tab bar (JS Tabs)
  └───────────────────────────┘
 ```
 - First thing noticed: the number. Primary action in the bottom third.
@@ -299,7 +304,7 @@ logic lives in container hooks, pure logic and data access live in services.
 ```
 src/app/                                  routes only
   _layout.tsx                             Stack + providers
-  (tabs)/_layout.tsx                      NativeTabs: Focus · Tasks · Stats
+  (tabs)/_layout.tsx                      expo-router Tabs + tab-bar component: Focus · Tasks · Stats
   (tabs)/index.tsx · tasks.tsx · stats.tsx
   task/[id].tsx · task/new.tsx · task-picker.tsx · session-complete.tsx
   settings/index.tsx · timer.tsx · sounds.tsx
@@ -333,9 +338,10 @@ Every component follows `component-structure`: `src/components/<name>/<name>.tsx
 
 | Component | Purpose | Used by |
 |---|---|---|
-| `text` | Text on the `TypeScale` with semantic `variant` presets; `timer` is tabular, bounded at 1.2x | everything |
+| `text` | Owns the type scale (`type`) plus semantic `variant` presets; `timer` is tabular, bounded at 1.2x | everything |
 | `themed-view` | View with a theme color background | everything |
 | `button` | Pill button. Variants `primary` (accent), `secondary`, `outline`, `plain`, `destructive`; sizes `md` (44pt) / `lg` (Start/Pause); `fullWidth`; spring press, optional haptic | Start / Pause / Skip, empty states, modals |
+| `icon` | One Ionicons glyph from the `Icons` map, themed color, same on every platform | icon-button, list-row, tab bar |
 | `icon-button` | 44pt icon-only button, required `accessibilityLabel` | settings gear, add task, close, stepper |
 | `progress-ring` | SVG ring driven by a Reanimated `SharedValue` (UI thread); accent ↔ accentMuted cross-fade for focus/break; reduced-motion aware | Focus dial |
 | `list-row` | 44pt+ row: title, subtitle, value, trailing slot, chevron; press highlight + Android ripple | settings, tasks, task picker, today's sessions |
@@ -343,10 +349,11 @@ Every component follows `component-structure`: `src/components/<name>/<name>.tsx
 | `stepper` | − value + control with clamping and selection haptic | timer durations, rounds, task estimate |
 | `pomodoro-dots` | `●●○○` estimate vs done, accessible as "2 of 4 pomodoros done" | task rows, Focus caption |
 | `empty-state` | Centered title, message, optional action | Tasks, Stats |
+| `confirm-dialog` | Custom confirm modal (fade, dimmed `overlay` token, Cancel + destructive action, backdrop / Android back cancel). Replaces `Alert.alert` so it looks the same on both platforms | delete task, discard unsaved new task |
 
 Shared hooks: `usePressable` (press scale + haptic), `useProgressRing`, `useStepper`.
 
-Still to build with their screens: `focus-dial` (ring + countdown composition), `task-row`,
+Still to build with their screens: `tab-bar` (JS Tabs `tabBar`), `screen-header`, `focus-dial` (ring + countdown composition), `task-row`,
 `week-chart` (dataviz skill), the session-complete summary.
 
 ### Data model
@@ -358,8 +365,8 @@ settings  kv: focusMin 25 · shortBreakMin 5 · longBreakMin 15 · roundsBeforeL
               autoStartBreaks · autoStartFocus · sound · keepAwake · appearance
 ```
 
-Things to verify on device: Android notification timing for DATE triggers, the 300-weight
-countdown on Android, NativeTabs at 1.3x font scale, timer resume after the app is killed.
+Things to verify on device: Android notification timing for DATE triggers, the Geist Light
+countdown on low-density screens, Geist tabular figures in the countdown, tab bar at 1.3x font scale, timer resume after the app is killed.
 
 ---
 
