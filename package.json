@@ -1,5 +1,5 @@
 {
-  "name": "mobile-app",
+  "name": "penguin",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
@@ -29,18 +29,22 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "hig-doctor": "^2.1.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
     "hig": "hig-doctor .",
-    "hig:report": "hig-doctor . --export"
+    "hig:report": "hig-doctor . --export",
+    "fresh-build-android": "npx expo prebuild --clean && expo run:android --variant release",
+    "build-android": "expo run:android --variant=release",
+    "build-android-debug": "expo run:android --variant=debug"
   },
   "private": true
 }

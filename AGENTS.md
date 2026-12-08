@@ -35,6 +35,24 @@ Run lint and typecheck before declaring any task done.
 - `src/constants/theme.ts` is the single source of design tokens (`Colors.light`/`Colors.dark`, `Fonts`, `Spacing`, …). Add new tokens there — for both light and dark — instead of inlining hex values or magic numbers in screens.
 - Read colors with `useTheme()` from `@/hooks/use-theme`; reuse `ThemedText` / `ThemedView` from `src/components/`.
 
+## Component Structure
+
+Each page/component gets its own folder: a UI-only `<component>.tsx` and a `<component>.styles.ts`, with all logic in `src/hooks/container/<feature>/use<Feature>.ts`. Follow the `component-structure` skill for any page/component work.
+
+## Clean Code
+
+- Small, single-purpose functions and components with self-explanatory names.
+- DRY: reuse existing hooks, utils, components and theme tokens before writing new ones; extract anything repeated.
+- Prefer early returns over nested conditionals.
+- No dead code, unused imports or commented-out code.
+- Explicit types for props and hook return values; no `any`.
+
+## Comments
+
+- Only UI `.tsx` files may have comments, and only for non-obvious UI decisions.
+- Hooks, utils, styles, constants and types have no comments unless the code is genuinely non-obvious (e.g. a platform workaround).
+- Never comment basic operations or restate what the code does.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
